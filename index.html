@@ -2,18 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>wordle bot</title>
 <style>
-html,body{margin:0;min-height:100%;background:#0c0c0c;color:#cfcfcf}
+html,body{margin:0;min-height:100%;background:#0c0c0c;color:#cfcfcf;touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{font:15px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1rem;box-sizing:border-box}
 pre{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit}
+#logo{white-space:pre;word-break:normal;font-size:min(15px,calc((100vw - 2rem) / 32));line-height:1.35;margin-bottom:20.25px}
 #row{display:flex;gap:1ch}
 input{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font:inherit;padding:0}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
+<pre id="logo"></pre>
 <pre id="out"></pre>
 <pre id="prog"></pre>
 <label id="row" hidden><span>&gt;</span><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="command"></label>
@@ -40,7 +42,7 @@ function parseColours(t) {
 
 const out = $("out"), inp = $("in");
 const print = s => { out.textContent += s + "\n"; scrollTo(0, document.body.scrollHeight); };
-const clearTerminal = () => { out.textContent = ""; print(LOGO); print(""); };
+const clearTerminal = () => { out.textContent = ""; };
 
 const worker = new Worker("solver.js");
 const waiting = new Map(); let rid = 0;
@@ -114,7 +116,7 @@ inp.addEventListener("keydown", async e => {
   try { await handle(line); } finally { inp.disabled = false; inp.focus(); }
 });
 document.addEventListener("click", () => { if (!inp.disabled) inp.focus(); });
-print(LOGO); print("");
+$("logo").textContent = LOGO;
 </script>
 </body>
 </html>
