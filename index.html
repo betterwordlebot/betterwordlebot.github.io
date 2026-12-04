@@ -108,14 +108,17 @@ async function handle(line) {
   showGuess(r);
 }
 
+let busy = false;
 inp.addEventListener("keydown", async e => {
   if (e.key !== "Enter") return;
+  e.preventDefault();
+  if (busy) return;
   const line = inp.value.trim().toLowerCase();
   inp.value = ""; print("> " + line);
-  inp.disabled = true;
-  try { await handle(line); } finally { inp.disabled = false; inp.focus(); }
+  busy = true;
+  try { await handle(line); } finally { busy = false; }
 });
-document.addEventListener("click", () => { if (!inp.disabled) inp.focus(); });
+document.addEventListener("click", () => inp.focus({ preventScroll: true }));
 $("logo").textContent = LOGO;
 // iOS Safari ignores user-scalable=no, so block pinch and double-tap zoom explicitly
 ["gesturestart","gesturechange","gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault()));
