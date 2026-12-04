@@ -3,147 +3,119 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wordle Bot</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🟩</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap" rel="stylesheet">
+<title>wordle bot</title>
 <style>
-:root{--bg:#e6ebf5;--ink:#16203f;--muted:#5d6783;--line:#c4cde0;--t0:#8a93a8;--t1:#f2b632;--t2:#2e9e6b;--panel:#f4f6fb}
-@media (prefers-color-scheme:dark){:root{--bg:#121830;--ink:#e8ecf7;--muted:#98a2bf;--line:#2c3558;--t0:#59627e;--t1:#c9961f;--t2:#2a8a5e;--panel:#1a2140}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif;min-height:100vh}
-main{max-width:30rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
-h1{font-size:2.25rem;line-height:1.1;margin:0 0 .25rem;letter-spacing:-.02em}
-.sub{color:var(--muted);margin:0 0 1.75rem}
-.row{display:flex;gap:.4rem;margin-bottom:.4rem}
-.tile{width:3.6rem;height:3.6rem;border-radius:.4rem;border:0;color:#fff;font-family:inherit;font-weight:700;font-size:1.7rem;line-height:1;text-transform:uppercase;display:grid;place-items:center;padding:0}
-.t0{background:var(--t0)}.t1{background:var(--t1)}.t2{background:var(--t2)}
-button.tile{cursor:pointer}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.cur{margin-top:1.25rem;padding:1rem;background:var(--panel);border:1px solid var(--line);border-radius:.75rem}
-.cur label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:.5rem}
-#word{font-family:inherit;font-weight:700;font-size:1.1rem;width:7rem;padding:.35rem .6rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--ink);text-transform:lowercase;margin-bottom:.75rem}
-.hint{color:var(--muted);font-size:.9rem;margin:.25rem 0 .9rem}
-.acts{display:flex;gap:.5rem;flex-wrap:wrap}
-.btn{font-family:inherit;font-weight:500;font-size:1rem;padding:.5rem 1.1rem;border-radius:.4rem;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
-.btn.main{background:var(--ink);color:var(--bg)}
-.btn:disabled{opacity:.4;cursor:default}
-#status{margin:1.25rem 0 0}
-#msg{color:#c0392b;min-height:1.5rem;margin:.75rem 0 0}
-.pu{color:var(--muted);font-size:.85em}
-#load{margin:2rem 0}
-progress{width:100%;height:.5rem;accent-color:var(--t2)}
-details{margin-top:2rem;color:var(--muted);font-size:.9rem}
-.opt{margin-top:.5rem;display:block}
+html,body{margin:0;min-height:100%;background:#0c0c0c;color:#cfcfcf}
+body{font:15px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1rem;box-sizing:border-box}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit}
+#row{display:flex;gap:1ch}
+input{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font:inherit;padding:0}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<main>
-  <h1>Wordle Bot</h1>
-  <p class="sub">Enter each result by tapping the tiles, and it picks the next guess.</p>
-
-  <div id="load"><p id="loadtxt">Building the pattern table…</p><progress id="bar" max="1" value="0"></progress></div>
-
-  <div id="app" hidden>
-    <div id="board" aria-label="Guess history"></div>
-    <div class="cur" id="cur">
-      <label for="word">Guess (edit if you played something else)</label>
-      <input id="word" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <div class="row" id="tiles"></div>
-      <p class="hint">Tap a tile to cycle grey, yellow, green.</p>
-      <div class="acts">
-        <button class="btn main" id="submit">Submit</button>
-        <button class="btn" id="undo">Undo</button>
-        <button class="btn" id="new">New game</button>
-      </div>
-    </div>
-    <div id="end" hidden class="cur"><p id="endtxt"></p><button class="btn main" id="new2">New game</button></div>
-    <p id="status"></p>
-    <p id="msg" role="alert"></p>
-    <details>
-      <summary>Options</summary>
-      <label class="opt"><input type="checkbox" id="nopast"> Don't down-weight past solutions in the endgame</label>
-      <p>(past) marks a word already used as a Wordle answer.</p>
-    </details>
-  </div>
-</main>
-
+<pre id="out"></pre>
+<pre id="prog"></pre>
+<label id="row" hidden><span>&gt;</span><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="command"></label>
 <script>
 const FIRST = "slate", ALL_GREEN = 242, MAX_GUESSES = 6;
+const LOGO = String.raw` _       __               ____        ____        __
+| |     / /___  _________/ / /__     / __ )____  / /_
+| | /| / / __ \/ ___/ __  / / _ \   / __  / __ \/ __/
+| |/ |/ / /_/ / /  / /_/ / /  __/  / /_/ / /_/ / /_
+|__/|__/\____/_/   \__,_/_/\___/  /_____/\____/\__/`;
+const HELP = `colours: g = green, y = yellow, x = grey (e.g. xxgyy)
+different word: type it first (e.g. crane xgyxx)
+commands: undo, new, quit
+(pu): past solution, already used in an earlier wordle`;
+const ALIASES = {"-":"x",".":"x","_":"x","b":"x","0":"x","1":"y","2":"g"};
+const VAL = {x:0, y:1, g:2};
 const $ = id => document.getElementById(id);
+
+function parseColours(t) {
+  t = [...t.trim().toLowerCase()].map(c => ALIASES[c] || c).join("");
+  if (t.length !== 5 || [...t].some(c => !(c in VAL))) return null;
+  return [...t].reduce((a, c, i) => a + VAL[c] * 3 ** i, 0);
+}
+
+const out = $("out"), inp = $("in");
+const print = s => { out.textContent += s + "\n"; scrollTo(0, document.body.scrollHeight); };
+const clearTerminal = () => { out.textContent = ""; print(LOGO); print(""); };
+
 const worker = new Worker("solver.js");
-let history = [], state = [0,0,0,0,0], suggestion = "", reqId = 0, pending = null;
-
-const tileHTML = (ch, v) => `<span class="tile t${v}">${ch}</span>`;
-const code = s => s.reduce((a, v, i) => a + v * 3 ** i, 0);
-
+const waiting = new Map(); let rid = 0;
+const ask = h => new Promise(res => {
+  const id = ++rid; waiting.set(id, res);
+  worker.postMessage({ id, history: h, first: FIRST, usePast: true });
+});
 worker.onmessage = e => {
   const m = e.data;
-  if (m.type === "progress") $("bar").value = m.frac;
-  else if (m.type === "fatal") { $("loadtxt").textContent = "Couldn't load words.json: " + m.message + " (serve over http, not file://)"; }
-  else if (m.type === "ready") { $("load").hidden = true; $("app").hidden = false; request(); }
-  else if (m.type === "result" && m.id === reqId) render(m);
+  if (m.type === "progress") $("prog").textContent = `building pattern table… ${Math.round(m.frac * 100)}%`;
+  else if (m.type === "fatal") $("prog").textContent = "couldn't load words.json: " + m.message + " (serve over http, not file://)";
+  else if (m.type === "ready") { $("prog").hidden = true; start(); }
+  else if (m.type === "result") { waiting.get(m.id)(m); waiting.delete(m.id); }
 };
 
-function request() {
-  $("msg").textContent = "";
-  worker.postMessage({ id: ++reqId, history: history.map(h => [h.word, code(h.colours)]), first: FIRST, usePast: !$("nopast").checked });
-}
+let history = [], guess = null, ended = false;
 
-function drawTiles() {
-  const w = $("word").value.toLowerCase().padEnd(5, " ");
-  $("tiles").innerHTML = "";
-  state.forEach((v, i) => {
-    const b = document.createElement("button");
-    b.className = `tile t${v}`; b.textContent = w[i].trim();
-    b.setAttribute("aria-label", `letter ${i + 1}: ${["grey", "yellow", "green"][v]}`);
-    b.onclick = () => { state[i] = (state[i] + 1) % 3; drawTiles(); };
-    $("tiles").appendChild(b);
-  });
+function describe(r) {
+  const s = `${r.n} possible answer${r.n !== 1 ? "s" : ""} left`;
+  if (r.n > 12) return s;
+  return s + ": " + r.cands.map(c => c.w + (c.pu ? " (pu)" : "")).join(", ");
 }
+function showGuess(r) {
+  guess = r.guess;
+  if (guess === null) print("no match: no word fits those colours. type 'undo' to take back the last guess");
+  else print(`guess ${history.length + 1}: ${guess}   [${describe(r)}]${r.inList ? "" : "  (not on the original answer list)"}`);
+}
+async function refresh() { showGuess(await ask(history)); }
 
-function render(r) {
-  if (r.error) { history.pop(); $("msg").textContent = r.error; request(); return; }
-  $("board").innerHTML = history.map(h => `<div class="row">${[...h.word].map((c, i) => tileHTML(c, h.colours[i])).join("")}</div>`).join("");
-  const last = history[history.length - 1];
-  const solved = last && code(last.colours) === ALL_GREEN;
-  const over = solved || history.length >= MAX_GUESSES;
-  $("cur").hidden = over; $("end").hidden = !over;
-  if (over) {
-    const seq = history.map(h => h.word).join(" ");
-    $("endtxt").textContent = solved ? `Solved in ${history.length} guess${history.length !== 1 ? "es" : ""}: ${seq}` : `Out of guesses: ${seq}`;
-    $("status").textContent = "";
+async function start() {
+  $("row").hidden = false; inp.focus();
+  await newGame();
+}
+async function newGame() { history = []; ended = false; clearTerminal(); await refresh(); }
+
+async function handle(line) {
+  if (/^(q|quit|exit)$/.test(line)) { print("bye"); inp.disabled = true; $("row").hidden = true; return; }
+  if (ended) {
+    if (/^(n|new)$/.test(line)) await newGame(); else print("type 'new' or 'quit'");
     return;
   }
-  let s;
-  if (r.guess === null) {
-    s = "No word fits those colours. Try Undo to take back the last guess.";
-    suggestion = "";
-  } else {
-    suggestion = r.guess;
-    s = `${r.n} possible answer${r.n !== 1 ? "s" : ""} left`;
-    if (r.n <= 12) s += ": " + r.cands.map(c => c.w + (c.pu ? ' <span class="pu">(past)</span>' : "")).join(", ");
-    if (!r.inList) s += ' <span class="pu">(not on the original answer list)</span>';
+  if (/^(h|help|\?)$/.test(line)) return print(HELP);
+  if (/^(n|new)$/.test(line)) return newGame();
+  if (/^(u|undo)$/.test(line)) {
+    if (!history.length) return print("nothing to undo");
+    history.pop(); return refresh();
   }
-  $("status").innerHTML = s;
-  $("word").value = suggestion;
-  state = [0,0,0,0,0];
-  drawTiles();
+  const parts = line.split(/\s+/).filter(Boolean);
+  let word = guess, colours = null;
+  if (parts.length === 1) colours = parseColours(parts[0]);
+  else if (parts.length === 2) { word = parts[0]; colours = parseColours(parts[1]); }
+  if (word === null || colours === null) return print("invalid colours: type 5 letters (g/y/x), e.g. xxgyy. type 'help' for more");
+  const next = [...history, [word, colours]];
+  const r = await ask(next);
+  if (r.error) return print(`invalid word: ${word} isn't in the wordle word list`);
+  history = next;
+  const solved = colours === ALL_GREEN;
+  if (solved || history.length >= MAX_GUESSES) {
+    const seq = history.map(h => h[0]).join(" ");
+    print(solved ? `solved: ${history.length} guess${history.length !== 1 ? "es" : ""} (${seq})` : `out of guesses: ${seq}`);
+    print("type 'new' or 'quit'");
+    ended = true; return;
+  }
+  showGuess(r);
 }
 
-$("word").oninput = drawTiles;
-$("word").onkeydown = e => { if (e.key === "Enter") submit(); };
-$("submit").onclick = submit;
-function submit() {
-  const word = $("word").value.trim().toLowerCase();
-  if (!/^[a-z]{5}$/.test(word)) { $("msg").textContent = "Enter a 5-letter word."; return; }
-  history.push({ word, colours: state.slice() });
-  request();
-}
-$("undo").onclick = () => { if (history.length) { history.pop(); request(); } else $("msg").textContent = "Nothing to undo."; };
-const reset = () => { history = []; request(); };
-$("new").onclick = reset; $("new2").onclick = reset;
-$("nopast").onchange = request;
+inp.addEventListener("keydown", async e => {
+  if (e.key !== "Enter") return;
+  const line = inp.value.trim().toLowerCase();
+  inp.value = ""; print("> " + line);
+  inp.disabled = true;
+  try { await handle(line); } finally { if (!inp.disabled || $("row").hidden === false) { inp.disabled = false; inp.focus(); } }
+});
+document.addEventListener("click", () => { if (!inp.disabled) inp.focus(); });
+print(LOGO); print("");
 </script>
 </body>
 </html>
