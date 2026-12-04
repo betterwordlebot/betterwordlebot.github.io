@@ -41,7 +41,7 @@ function parseColours(t) {
 }
 
 const out = $("out"), inp = $("in");
-const print = s => { out.textContent += s + "\n"; scrollTo(0, document.body.scrollHeight); };
+const print = s => { out.textContent += s + "\n"; $("row").scrollIntoView({ block: "nearest" }); };
 const clearTerminal = () => { out.textContent = ""; };
 
 const worker = new Worker("solver.js");
