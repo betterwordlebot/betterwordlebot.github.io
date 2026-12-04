@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>wordle bot</title>
 <style>
-html,body{margin:0;min-height:100%;background:#0c0c0c;color:#cfcfcf;touch-action:manipulation;-webkit-text-size-adjust:100%}
+html,body{margin:0;min-height:100%;background:#0c0c0c;color:#cfcfcf;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 body{font:15px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1rem;box-sizing:border-box}
 pre{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit}
 #logo{white-space:pre;word-break:normal;font-size:min(15px,calc((100vw - 2rem) / 32));line-height:1.35;margin-bottom:20.25px}
@@ -117,6 +117,11 @@ inp.addEventListener("keydown", async e => {
 });
 document.addEventListener("click", () => { if (!inp.disabled) inp.focus(); });
 $("logo").textContent = LOGO;
+// iOS Safari ignores user-scalable=no, so block pinch and double-tap zoom explicitly
+["gesturestart","gesturechange","gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+document.addEventListener("touchmove", e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+let lastTap = 0;
+document.addEventListener("touchend", e => { const n = Date.now(); if (n - lastTap < 350) e.preventDefault(); lastTap = n; }, { passive: false });
 </script>
 </body>
 </html>
