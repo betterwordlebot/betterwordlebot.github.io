@@ -26,7 +26,7 @@ const LOGO = String.raw` _       __               ____        ____        __
 |__/|__/\____/_/   \__,_/_/\___/  /_____/\____/\__/`;
 const HELP = `colours: g = green, y = yellow, x = grey (e.g. xxgyy)
 different word: type it first (e.g. crane xgyxx)
-commands: undo, new, quit
+commands: undo, new
 (pu): past solution, already used in an earlier wordle`;
 const ALIASES = {"-":"x",".":"x","_":"x","b":"x","0":"x","1":"y","2":"g"};
 const VAL = {x:0, y:1, g:2};
@@ -77,9 +77,8 @@ async function start() {
 async function newGame() { history = []; ended = false; clearTerminal(); await refresh(); }
 
 async function handle(line) {
-  if (/^(q|quit|exit)$/.test(line)) { print("bye"); inp.disabled = true; $("row").hidden = true; return; }
   if (ended) {
-    if (/^(n|new)$/.test(line)) await newGame(); else print("type 'new' or 'quit'");
+    if (/^(n|new)$/.test(line)) await newGame(); else print("type 'new'");
     return;
   }
   if (/^(h|help|\?)$/.test(line)) return print(HELP);
@@ -101,7 +100,7 @@ async function handle(line) {
   if (solved || history.length >= MAX_GUESSES) {
     const seq = history.map(h => h[0]).join(" ");
     print(solved ? `solved: ${history.length} guess${history.length !== 1 ? "es" : ""} (${seq})` : `out of guesses: ${seq}`);
-    print("type 'new' or 'quit'");
+    print("type 'new'");
     ended = true; return;
   }
   showGuess(r);
@@ -112,7 +111,7 @@ inp.addEventListener("keydown", async e => {
   const line = inp.value.trim().toLowerCase();
   inp.value = ""; print("> " + line);
   inp.disabled = true;
-  try { await handle(line); } finally { if (!inp.disabled || $("row").hidden === false) { inp.disabled = false; inp.focus(); } }
+  try { await handle(line); } finally { inp.disabled = false; inp.focus(); }
 });
 document.addEventListener("click", () => { if (!inp.disabled) inp.focus(); });
 print(LOGO); print("");
